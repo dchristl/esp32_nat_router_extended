@@ -132,23 +132,56 @@ static void print_cipher_type(int pairwise_cipher, int group_cipher)
 /* Initialize Wi-Fi as sta and set scan method */
 static void wifi_scan(char *result, size_t result_size)
 {
-    vTaskDelay(1000 / portTICK_PERIOD_MS);
-    esp_wifi_disconnect();
-    vTaskDelay(1000 / portTICK_PERIOD_MS);
-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
-
     uint16_t number = DEFAULT_SCAN_LIST_SIZE;
     wifi_ap_record_t ap_info[DEFAULT_SCAN_LIST_SIZE];
     uint16_t ap_count = 0;
     memset(ap_info, 0, sizeof(ap_info));
 
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-    ESP_ERROR_CHECK(esp_wifi_start());
+    wifi_mode_t original_mode;
+    esp_err_t err = esp_wifi_get_mode(&original_mode);
+    if (err != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Could not get Wi-Fi mode: %s", esp_err_to_name(err));
+        result[0] = '\0';
+        return;
+    }
 
-    esp_wifi_scan_start(NULL, true);
-    ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
-    ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
+    bool mode_changed = original_mode == WIFI_MODE_AP;
+    if (mode_changed)
+    {
+        err = esp_wifi_set_mode(WIFI_MODE_APSTA);
+        if (err != ESP_OK)
+        {
+            ESP_LOGE(TAG, "Could not enable station mode for scan: %s", esp_err_to_name(err));
+            result[0] = '\0';
+            return;
+        }
+    }
+
+    err = esp_wifi_scan_start(NULL, true);
+    if (err == ESP_OK)
+    {
+        err = esp_wifi_scan_get_ap_num(&ap_count);
+    }
+    if (err == ESP_OK)
+    {
+        err = esp_wifi_scan_get_ap_records(&number, ap_info);
+    }
+    if (mode_changed)
+    {
+        esp_err_t restore_err = esp_wifi_set_mode(original_mode);
+        if (restore_err != ESP_OK)
+        {
+            ESP_LOGE(TAG, "Could not restore Wi-Fi mode: %s", esp_err_to_name(restore_err));
+        }
+    }
+    if (err != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Wi-Fi scan failed: %s", esp_err_to_name(err));
+        result[0] = '\0';
+        return;
+    }
+
     ESP_LOGI(TAG, "Total APs scanned = %u", ap_count);
 
     size_t result_length = 0;
