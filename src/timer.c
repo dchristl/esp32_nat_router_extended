@@ -68,3 +68,8 @@ void restartByTimerinS(int seconds)
 {
     esp_timer_start_once(restart_timer, seconds * 1000000);
 }
+
+void restartByTimerInHours(int hours)
+{
+    esp_timer_start_once(restart_timer, (uint64_t)hours * 60ULL * 60ULL * 1000000ULL);
+}

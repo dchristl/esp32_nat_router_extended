@@ -155,6 +155,7 @@ show
 | keep_alive   | i32        | Keep the connection alive|
 | led_disabled   | i32        | Is the LED disabled|
 | led_gpio       | i32        | GPIO used for the status LED; default is GPIO2|
+| reboot_after_hours | i32    | Restart after this many uptime hours; 0 disables it|
 | nat_disabled   | i32        | Is NAT disabled|
 | lock   | i32        | Webserver is disabled|
 | custom_mac   | str        | Custom Mac address or "random"|

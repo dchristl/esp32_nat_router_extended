@@ -229,6 +229,28 @@ void applyAdvancedConfig(char *buf)
         }
     }
 
+    readUrlParameterIntoBuffer(buf, "reboot_after_hours", param, contentLength);
+    if (strlen(param) == 0)
+    {
+        ESP_LOGI(TAG, "Scheduled restart disabled");
+        nvs_erase_key(nvs, "reboot_after_hours");
+    }
+    else
+    {
+        char *end = NULL;
+        errno = 0;
+        long reboot_after_hours = strtol(param, &end, 10);
+        if (errno == 0 && end != param && *end == '\0' && reboot_after_hours >= 0 && reboot_after_hours <= 720)
+        {
+            ESP_LOGI(TAG, "Scheduled restart set to %ld hours", reboot_after_hours);
+            ESP_ERROR_CHECK(nvs_set_i32(nvs, "reboot_after_hours", (int32_t)reboot_after_hours));
+        }
+        else
+        {
+            ESP_LOGW(TAG, "Ignoring invalid scheduled restart value: %s", param);
+        }
+    }
+
     readUrlParameterIntoBuffer(buf, "natenabled", param, contentLength);
     if (strlen(param) > 0)
     {

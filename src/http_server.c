@@ -165,6 +165,7 @@ httpd_handle_t start_webserver(void)
 
     char *lock_pass = NULL;
     int32_t keepAlive = 0;
+    int32_t rebootAfterHours = 0;
 
     get_config_param_str("lock_pass", &lock_pass);
     if (lock_pass != NULL && strlen(lock_pass) > 0)
@@ -181,6 +182,12 @@ httpd_handle_t start_webserver(void)
     else
     {
         ESP_LOGI(TAG, "Keep alive is disabled");
+    }
+    get_config_param_int("reboot_after_hours", &rebootAfterHours);
+    if (rebootAfterHours > 0)
+    {
+        restartByTimerInHours(rebootAfterHours);
+        ESP_LOGI(TAG, "Scheduled restart after %ld hours", rebootAfterHours);
     }
 
     // Start the httpd server
