@@ -5,5 +5,6 @@ Added custom firmware upload through the web UI
 Added configurable OTA source URL
 Fixed malformed Wi-Fi scan result handling (#158)
 Use GPIO9 as the default reset pin on ESP32-C3 (#131)
+Enable PSRAM support for ESP32-S2 (#129)
 Thanks to @fl4p for the Wi-Fi recovery, firmware upload, and configurable OTA contributions
 Updated to newest esp-idf-version
