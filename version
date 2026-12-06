@@ -1,5 +1,13 @@
-7.2.0
+8.0.0
 
-Fixed Wifi scanning for newer esp-idf-versions
+Improved Wi-Fi recovery reliability
+Added custom firmware upload through the web UI
+Added configurable OTA source URL
+Fix OTA version and changelog rendering
+Added configurable status LED GPIO (#103)
+Added optional scheduled restart after uptime hours (#67)
+Fixed malformed Wi-Fi scan result handling (#158)
+Use GPIO9 as the default reset pin on ESP32-C3 (#131)
+Enable PSRAM support for ESP32-S2 (#129)
+Thanks to @fl4p for the Wi-Fi recovery, firmware upload, and configurable OTA contributions
 Updated to newest esp-idf-version
-Replaced deprecated features
