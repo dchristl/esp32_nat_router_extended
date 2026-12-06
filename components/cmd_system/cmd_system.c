@@ -250,7 +250,9 @@ static int deep_sleep(int argc, char **argv)
         ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup(1ULL << io_num, level));
 #endif
 #if defined(SOC_GPIO_SUPPORT_DEEPSLEEP_WAKEUP)
-        ESP_ERROR_CHECK(esp_deep_sleep_enable_gpio_wakeup(1ULL << io_num, level));
+        ESP_ERROR_CHECK(esp_sleep_enable_gpio_wakeup_on_hp_periph_powerdown(
+            1ULL << io_num,
+            level ? ESP_GPIO_WAKEUP_GPIO_HIGH : ESP_GPIO_WAKEUP_GPIO_LOW));
 #endif
     }
 

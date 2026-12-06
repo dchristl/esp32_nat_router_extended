@@ -13,7 +13,6 @@
 #include "esp_system.h"
 #include "esp_sleep.h"
 #include "spi_flash_mmap.h"
-#include "driver/rtc_io.h"
 #include "driver/uart.h"
 #include "argtable3/argtable3.h"
 #include "freertos/FreeRTOS.h"
