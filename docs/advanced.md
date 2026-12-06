@@ -8,7 +8,7 @@ The settings under advanced configuration are well explained in the UI.
 
 ## Resetting the device/ Erasing the flash
 
-All settings can be wiped in the UI with the "Erase Flash"-Button. If any misconfiguration leads to an unusable device you can also connect GPIO 23 to ground on startup to reset the device copmpletely. The GND- and the GPIO 23-Pin are normally direct neighbours, so you can bridge them by any metallic object, like a paper clip, knife, small wire, ... If you want to reset, you have to power off the device, bridge the GND and GPIO 23 and power on the device. After 5s with bridged connection, the device is resetted and you can remove the bridge and restart the device. If on your board is an indicator LED available, these will flash fast during this process. 
+All settings can be wiped in the UI with the "Erase Flash"-Button. If any misconfiguration leads to an unusable device you can also connect the reset GPIO to ground on startup to reset the device completely. The default reset GPIO is 23 on the original ESP32 and 18 on the other targets. Check your board's pinout before connecting anything. Power off the device, bridge the reset GPIO and GND, and power it on. After 5s with the bridge connected, the device is reset and you can remove the bridge and restart the device. If your board has an indicator LED, it will flash rapidly during this process.
 
 ## Interpreting the on board LED
 
@@ -160,16 +160,16 @@ show
 | custom_dns   | str        | Custom DNS address|
 | hostname   | str        | Custom hostname|
 | octet   | i32        | Custom third octet in the router's IP|
+| txpower   | i32        | Wi-Fi transmit power in the range 8-84 (0.25 dBm units)|
+| lower_bandwith   | i32        | Set the AP bandwidth to 40 MHz when set to 1; default is 20 MHz|
 | lock_pass   | str        | Password for the UI lock|
+| ota_url   | str        | Complete custom OTA firmware URL; empty uses the default source|
 | scan_result   | str        | Temporary parameter for the last scan result|
 | result_shown   | i32        | Counter how many times the result was already shown (>3 = delete result)|
-| txpower   | i32        | How much tx power should be used (between 8 and 84), larger, more power|
-| lower_bandwith   | i32        | Use a lower bandwith (40 Mhz), but prefer more stable network|
 | netmask   | str        | Value of the network class to use (i.e. 255.255.255.0 or 255.255.255.128)  |
 | sta_identity   | str        | Identity for WPA enterprise |
 | sta_user   | str        | WPA Enterprise username|
 | cer   | str        | Content of the WPA Enterprise certificate |
-| ota_url   | str        | Url to the binary for OTA-Updates |
 | canary   | i32        | Use the canary/nightly builds for OTA-Updates  |
 | loglevel   | str        | Sets the loglevel. Valid values: n -> log off; d -> log debug; v-> log verbose; i -> log info (default) |
 

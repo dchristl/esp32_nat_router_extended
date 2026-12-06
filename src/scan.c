@@ -130,7 +130,7 @@ static void print_cipher_type(int pairwise_cipher, int group_cipher)
 }
 
 /* Initialize Wi-Fi as sta and set scan method */
-static char *wifi_scan(void)
+static void wifi_scan(char *result, size_t result_size)
 {
     vTaskDelay(1000 / portTICK_PERIOD_MS);
     esp_wifi_disconnect();
@@ -151,8 +151,8 @@ static char *wifi_scan(void)
     ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
     ESP_LOGI(TAG, "Total APs scanned = %u", ap_count);
 
-    char result[DEFAULT_SCAN_LIST_SIZE * 100];
-    strcpy(result, "");
+    size_t result_length = 0;
+    result[0] = '\0';
 
     for (int i = 0; (i < DEFAULT_SCAN_LIST_SIZE) && (i < ap_count); i++)
     {
@@ -165,18 +165,15 @@ static char *wifi_scan(void)
         }
         ESP_LOGI(TAG, "Channel \t\t%d\n", ap_info[i].primary);
 
-        char *tmp = malloc(100);
-
-        sprintf(tmp, "%s\x03%d\x05", ap_info[i].ssid, ap_info[i].rssi);
-
-        strcat(result, tmp);
-        free(tmp);
+        int written = snprintf(result + result_length, result_size - result_length,
+                               "%s\x03%d\x05", ap_info[i].ssid, ap_info[i].rssi);
+        if (written < 0 || (size_t)written >= result_size - result_length)
+        {
+            ESP_LOGW(TAG, "Scan result buffer full, stopping at entry %d", i);
+            break;
+        }
+        result_length += (size_t)written;
     }
-
-    char *a_ptr = result;
-
-    return a_ptr;
-
 }
 
 void fillNodes()
@@ -190,7 +187,8 @@ void fillNodes()
     }
     ESP_ERROR_CHECK(ret);
 
-    const char *scan_result = wifi_scan();
+    char scan_result[DEFAULT_SCAN_LIST_SIZE * 100];
+    wifi_scan(scan_result, sizeof(scan_result));
     nvs_handle_t nvs;
     ESP_ERROR_CHECK(nvs_open(PARAM_NAMESPACE, NVS_READWRITE, &nvs));
     ESP_ERROR_CHECK(nvs_set_str(nvs, "scan_result", scan_result));

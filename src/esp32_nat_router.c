@@ -577,10 +577,19 @@ void wifi_init(const char *ssid, const char *passwd, const char *static_ip, cons
     if (isLowerBandwith == 1)
     {
         ESP_LOGI(TAG, "Setting the bandwith to 40 MHz");
-        esp_err_t err = esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW40);
+        esp_err_t err = esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW40);
         if (err == ESP_ERR_INVALID_ARG)
         {
             ESP_LOGE(TAG, "Setting the bandwith to 40 MHz failed. Interface doesn't support it.");
+        }
+    }
+    else if (isLowerBandwith == 0)
+    {
+        ESP_LOGI(TAG, "Setting the bandwith to 20 MHz");
+        esp_err_t err = esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW20);
+        if (err == ESP_ERR_INVALID_ARG)
+        {
+            ESP_LOGE(TAG, "Setting the bandwith to 20 MHz failed. Interface doesn't support it.");
         }
     }
 

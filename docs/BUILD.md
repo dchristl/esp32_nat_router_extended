@@ -25,4 +25,26 @@
 
     ![Compile](pio_compile.png)
 
-- The bin-files (bootloader.bin, firmware.bin, partitions.bin) will be in {project folder}/.pio/build/esp32dev
+- Build a specific target from the project directory with PlatformIO:
+
+  ```
+  pio run -e esp32
+  pio run -e esp32-c3
+  pio run -e esp32-s2
+  pio run -e esp32-s3
+  pio run -e esp32-c6
+  ```
+
+- The bin-files (bootloader.bin, firmware.bin, partitions.bin) are written to
+  `.pio/build/<environment>/`.
+
+## Important configuration
+
+The project uses the target-specific `sdkconfig.*` files supplied in the
+repository. They enable the required LWIP NAT options, including
+`CONFIG_LWIP_IPV4_NAPT` and port mapping support. Building with plain ESP-IDF
+without importing the matching project configuration can therefore fail with
+`IP_NAPT must be defined`.
+
+For normal builds, use PlatformIO so that the correct target, partition table,
+components, and SDK configuration are selected automatically.

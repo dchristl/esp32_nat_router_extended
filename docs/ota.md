@@ -11,8 +11,7 @@ The ESP32 OTA (Over-The-Air) process allows firmware updates to be performed on 
 
 ## Updates with custom url
 
-It is also possible to specify a different URL for the update. This can be used, for example, to host your own version. 
-You can achieve this by setting the 'ota_url' variable over the serial connection. This should be the complete path, including the '.bin' extension.
+It is also possible to specify a different URL for the update. This can be used, for example, to host your own version. You can set the URL on the Advanced page or with the `ota_url` NVS variable over the serial connection. The value must be the complete path, including the `.bin` extension.
 
 ```
 nvs_namespace esp32_nat

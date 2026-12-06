@@ -61,6 +61,14 @@ esp_err_t result_download_get_handler(httpd_req_t *req)
             char *ssid = strtok(row, "\x03");
             char *rssi = strtok(NULL, "\x03");
 
+            if (ssid == NULL || rssi == NULL)
+            {
+                ESP_LOGW(TAG, "Ignoring malformed scan result entry");
+                free(template);
+                row = strtok_r(NULL, "\x05", &end_str);
+                continue;
+            }
+
             char *css = findTextColorForSSID(atoi(rssi));
             sprintf(template, ROW_TEMPLATE, css, ssid, css, rssi, ssid);
             strcat(result, template);
@@ -70,6 +78,7 @@ esp_err_t result_download_get_handler(httpd_req_t *req)
             free(template);
         }
     }
+    free(result_param);
 
     int size = result_html_size + strlen(result);
     char *result_page = malloc(size + 1);
