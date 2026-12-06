@@ -57,3 +57,8 @@ esp_err_t about_get_handler(httpd_req_t *req);
 /* Portmap -Handler*/
 esp_err_t portmap_get_handler(httpd_req_t *req);
 esp_err_t portmap_post_handler(httpd_req_t *req);
+
+/* WireGuard VPN */
+esp_err_t vpn_get_handler(httpd_req_t *req);
+esp_err_t vpn_post_handler(httpd_req_t *req);
+esp_err_t vpn_import_post_handler(httpd_req_t *req);

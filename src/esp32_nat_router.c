@@ -42,6 +42,7 @@
 #include "lwip/lwip_napt.h"
 
 #include "router_globals.h"
+#include "vpn_manager.h"
 
 // On board LED
 #define BLINK_GPIO 2
@@ -448,6 +449,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base,
     }
     else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED)
     {
+        vpn_disconnect();
         ESP_LOGI(TAG, "disconnected - retry to connect to the STA");
         ap_connect = false;
         esp_wifi_connect();
@@ -471,6 +473,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base,
             setDnsServer(wifiAP, &newDns); // Set the correct DNS server for the AP clients
         }
         xEventGroupSetBits(wifi_event_group, WIFI_CONNECTED_BIT);
+        vpn_connect_task_start();
     }
     else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_AP_STACONNECTED)
     {
@@ -776,6 +779,7 @@ void app_main(void)
     register_system();
 
     register_router();
+    vpn_load_config();
     fillMac();
     get_config_param_str("ssid", &ssid);
     if (ssid == NULL)
@@ -852,6 +856,7 @@ void app_main(void)
 
     // Setup WIFI
     wifi_init(ssid, passwd, static_ip, subnet_mask, gateway_addr, ap_ssid, ap_passwd, ap_ip, sta_user, sta_identity);
+    vpn_init_ap_hook();
 
     pthread_t t1;
     int32_t led_disabled = 0;

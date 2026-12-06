@@ -122,6 +122,24 @@ static httpd_uri_t portmap_page_download = {
     .handler = portmap_post_handler,
     .user_ctx = NULL};
 
+static httpd_uri_t vpn_page_download = {
+    .uri = "/vpn",
+    .method = HTTP_GET,
+    .handler = vpn_get_handler,
+    .user_ctx = NULL};
+
+static httpd_uri_t vpn_page_post = {
+    .uri = "/vpn",
+    .method = HTTP_POST,
+    .handler = vpn_post_handler,
+    .user_ctx = NULL};
+
+static httpd_uri_t vpn_import_post = {
+    .uri = "/vpn/import",
+    .method = HTTP_POST,
+    .handler = vpn_import_post_handler,
+    .user_ctx = NULL};
+
 // URI handler for getting favicon
 static httpd_uri_t favicon_handler = {
     .uri = "/favicon.ico",
@@ -151,7 +169,7 @@ httpd_handle_t start_webserver(void)
 {
     httpd_handle_t server = NULL;
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-    config.max_uri_handlers = 25;
+    config.max_uri_handlers = 28;
     config.stack_size = 16384;
     config.lru_purge_enable = true;
 
@@ -207,6 +225,9 @@ httpd_handle_t start_webserver(void)
         httpd_register_uri_handler(server, &otalog_post_download);
         httpd_register_uri_handler(server, &portmap_page_download);
         httpd_register_uri_handler(server, &portmap_post_download);
+        httpd_register_uri_handler(server, &vpn_page_download);
+        httpd_register_uri_handler(server, &vpn_page_post);
+        httpd_register_uri_handler(server, &vpn_import_post);
         httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, http_404_error_handler);
         return server;
     }

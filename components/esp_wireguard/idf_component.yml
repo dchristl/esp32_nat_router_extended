@@ -1,0 +1,5 @@
+---
+version: "0.10.2"
+description: WireGuard Implementation for ESP-IDF
+url: https://github.com/martin-ger/esp_wireguard_idf_5.5.x
+license: BSD-3-Clause
