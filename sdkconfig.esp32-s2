@@ -2752,6 +2752,27 @@ CONFIG_WL_SECTOR_SIZE_4096=y
 # default:
 CONFIG_WL_SECTOR_SIZE=4096
 # end of Wear Levelling
+
+#
+# WireGuard
+#
+# default:
+# CONFIG_WIREGUARD_ESP_TCPIP_ADAPTER is not set
+# default:
+CONFIG_WIREGUARD_ESP_NETIF=y
+# default:
+# CONFIG_WIREGUARD_SERVER is not set
+# default:
+CONFIG_WIREGUARD_MAX_PEERS=1
+# default:
+CONFIG_WIREGUARD_MAX_SRC_IPS=2
+# default:
+CONFIG_MAX_INITIATIONS_PER_SECOND=2
+# default:
+CONFIG_WIREGUARD_x25519_IMPLEMENTATION_DEFAULT=y
+# default:
+# CONFIG_WIREGUARD_x25519_IMPLEMENTATION_NACL is not set
+# end of WireGuard
 # end of Component config
 
 # CONFIG_IDF_EXPERIMENTAL_FEATURES is not set
