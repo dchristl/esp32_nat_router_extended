@@ -3,6 +3,7 @@
 Improved Wi-Fi recovery reliability
 Added custom firmware upload through the web UI
 Added configurable OTA source URL
+Fix OTA version and changelog rendering
 Added configurable status LED GPIO (#103)
 Added optional scheduled restart after uptime hours (#67)
 Fixed malformed Wi-Fi scan result handling (#158)

@@ -12,7 +12,8 @@ static const char *TAG = "OTA";
 static const char *NOT_DETERMINED = "Not determined yet";
 static const char *ERROR_RETRIEVING = "Error retrieving the data. HTTP-Code: %d";
 static char latest_version[50] = "";
-static char changelog[400] = "";
+#define CHANGELOG_BUFFER_SIZE 2048
+static char changelog[CHANGELOG_BUFFER_SIZE] = "";
 bool finished = false;
 bool otaRunning = false;
 
@@ -217,9 +218,22 @@ void start_ota_update()
 
 void appendToChangelog(const char *entry)
 {
-    char tmp[500] = "";
-    sprintf(tmp, "<li>%s</li>", entry);
-    strcat(changelog, tmp);
+    size_t used = strlen(changelog);
+    if (used >= sizeof(changelog) - 1)
+    {
+        ESP_LOGW(TAG, "OTA changelog buffer is full");
+        return;
+    }
+
+    int written = snprintf(changelog + used, sizeof(changelog) - used, "<li>%s</li>", entry);
+    if (written < 0)
+    {
+        ESP_LOGE(TAG, "Could not format OTA changelog entry");
+    }
+    else if ((size_t)written >= sizeof(changelog) - used)
+    {
+        ESP_LOGW(TAG, "OTA changelog was truncated");
+    }
 }
 
 void updateVersion()
