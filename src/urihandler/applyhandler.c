@@ -4,6 +4,8 @@
 
 #include <sys/param.h>
 #include <timer.h>
+#include <errno.h>
+#include <stdlib.h>
 
 #include "nvs.h"
 #include "cmd_nvs.h"
@@ -203,6 +205,28 @@ void applyAdvancedConfig(char *buf)
     {
         ESP_LOGI(TAG, "ON Board LED will be disabled");
         ESP_ERROR_CHECK(nvs_set_i32(nvs, "led_disabled", 1));
+    }
+
+    readUrlParameterIntoBuffer(buf, "led_gpio", param, contentLength);
+    if (strlen(param) == 0)
+    {
+        ESP_LOGI(TAG, "Using default LED GPIO");
+        nvs_erase_key(nvs, "led_gpio");
+    }
+    else
+    {
+        char *end = NULL;
+        errno = 0;
+        long led_gpio = strtol(param, &end, 10);
+        if (errno == 0 && end != param && *end == '\0' && led_gpio >= 0 && led_gpio <= 48)
+        {
+            ESP_LOGI(TAG, "Setting LED GPIO to %ld", led_gpio);
+            ESP_ERROR_CHECK(nvs_set_i32(nvs, "led_gpio", (int32_t)led_gpio));
+        }
+        else
+        {
+            ESP_LOGW(TAG, "Ignoring invalid LED GPIO value: %s", param);
+        }
     }
 
     readUrlParameterIntoBuffer(buf, "natenabled", param, contentLength);

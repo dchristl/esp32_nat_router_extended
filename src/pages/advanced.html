@@ -82,6 +82,13 @@
                                         be able to interpret the number of connected devices anymore. </div>
                         </div>
                         <div class="form-group row mt-2">
+                                <label class="form-label" for="led_gpio">LED GPIO</label>
+                                <input class="form-control" id="led_gpio" name="led_gpio" type="number" min="0"
+                                                max="48" value="%d">
+                                <small class="form-text text-muted">GPIO used for the status LED. The default is GPIO2.
+                                        Check your board's pinout and use an output-capable GPIO.</small>
+                        </div>
+                        <div class="form-group row mt-2">
                                 <div class="form-check form-switch"> <input class=form-check-input type=checkbox
                                                 id=keepalive name=keepalive %s> <label class=form-check-label
                                                 for=keepalive>Keep connection

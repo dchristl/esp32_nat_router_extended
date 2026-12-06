@@ -45,7 +45,8 @@
 #include "liveness_watchdog.h"
 
 // On board LED
-#define BLINK_GPIO 2
+#define DEFAULT_BLINK_GPIO GPIO_NUM_2
+static gpio_num_t blink_gpio = DEFAULT_BLINK_GPIO;
 
 #if CONFIG_IDF_TARGET_ESP32
 #define RESET_PIN GPIO_NUM_23
@@ -292,22 +293,40 @@ static void initialize_console(void)
     linenoiseHistorySetMaxLen(100);
 }
 
+static void loadBlinkGpio(void)
+{
+    int32_t configured_gpio = DEFAULT_BLINK_GPIO;
+    if (get_config_param_int("led_gpio", &configured_gpio) == ESP_OK)
+    {
+        if (configured_gpio >= 0 && configured_gpio < GPIO_NUM_MAX &&
+            GPIO_IS_VALID_OUTPUT_GPIO(configured_gpio))
+        {
+            blink_gpio = (gpio_num_t)configured_gpio;
+        }
+        else
+        {
+            ESP_LOGW(TAG, "Ignoring invalid LED GPIO %ld, using GPIO %d", configured_gpio, DEFAULT_BLINK_GPIO);
+        }
+    }
+    ESP_LOGI(TAG, "Using GPIO %d for the on board LED", blink_gpio);
+}
+
 void *led_status_thread(void *p)
 {
-    gpio_reset_pin(BLINK_GPIO);
-    gpio_set_direction(BLINK_GPIO, GPIO_MODE_OUTPUT);
+    gpio_reset_pin(blink_gpio);
+    gpio_set_direction(blink_gpio, GPIO_MODE_OUTPUT);
 
     uint16_t connect_count = getConnectCount();
 
     while (true)
     {
-        gpio_set_level(BLINK_GPIO, ap_connect);
+        gpio_set_level(blink_gpio, ap_connect);
 
         for (int i = 0; i < connect_count; i++)
         {
-            gpio_set_level(BLINK_GPIO, 1 - ap_connect);
+            gpio_set_level(blink_gpio, 1 - ap_connect);
             vTaskDelay(50 / portTICK_PERIOD_MS);
-            gpio_set_level(BLINK_GPIO, ap_connect);
+            gpio_set_level(blink_gpio, ap_connect);
             vTaskDelay(50 / portTICK_PERIOD_MS);
         }
 
@@ -700,16 +719,16 @@ bool checkForResetPinAndReset()
     int counter = 0;
     while (counter < 5 && gpioLevel == 0)
     {
-        gpio_reset_pin(BLINK_GPIO);
-        gpio_set_direction(BLINK_GPIO, GPIO_MODE_OUTPUT);
+        gpio_reset_pin(blink_gpio);
+        gpio_set_direction(blink_gpio, GPIO_MODE_OUTPUT);
 
-        gpio_set_level(BLINK_GPIO, 1);
+        gpio_set_level(blink_gpio, 1);
 
         for (int i = 0; i < 10; i++)
         {
-            gpio_set_level(BLINK_GPIO, 0);
+            gpio_set_level(blink_gpio, 0);
             vTaskDelay(50 / portTICK_PERIOD_MS);
-            gpio_set_level(BLINK_GPIO, 1);
+            gpio_set_level(blink_gpio, 1);
             vTaskDelay(50 / portTICK_PERIOD_MS);
         }
 
@@ -729,7 +748,7 @@ bool checkForResetPinAndReset()
     }
     else
     {
-        gpio_set_level(BLINK_GPIO, 0);
+        gpio_set_level(blink_gpio, 0);
         ESP_LOGI(TAG, "Device will boot up normally.");
     }
     return false;
@@ -768,6 +787,7 @@ void app_main(void)
 {
     initialize_nvs();
     register_nvs();
+    loadBlinkGpio();
     if (checkForResetPinAndReset())
     {
         return;

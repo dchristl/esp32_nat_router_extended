@@ -154,6 +154,7 @@ show
 | ssid      | str       |SSID of the STA network|
 | keep_alive   | i32        | Keep the connection alive|
 | led_disabled   | i32        | Is the LED disabled|
+| led_gpio       | i32        | GPIO used for the status LED; default is GPIO2|
 | nat_disabled   | i32        | Is NAT disabled|
 | lock   | i32        | Webserver is disabled|
 | custom_mac   | str        | Custom Mac address or "random"|

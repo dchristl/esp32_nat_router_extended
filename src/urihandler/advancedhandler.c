@@ -22,6 +22,7 @@ esp_err_t advanced_download_get_handler(httpd_req_t *req)
 
     int32_t keepAlive = 0;
     int32_t ledDisabled = 0;
+    int32_t ledGpio = 2;
     int32_t natDisabled = 0;
     char *aliveCB = "";
     char *ledCB = "";
@@ -100,6 +101,11 @@ esp_err_t advanced_download_get_handler(httpd_req_t *req)
     if (ledDisabled == 0)
     {
         ledCB = "checked";
+    }
+    get_config_param_int("led_gpio", &ledGpio);
+    if (ledGpio < 0 || ledGpio > 48)
+    {
+        ledGpio = 2;
     }
     get_config_param_int("nat_disabled", &natDisabled);
     if (natDisabled == 0)
@@ -202,7 +208,7 @@ esp_err_t advanced_download_get_handler(httpd_req_t *req)
 
     subMac[strlen(subMac) - 2] = '\0';
 
-    sprintf(advanced_page, advanced_start, hostName, octet, lowSelected, mediumSelected, highSelected, bwHigh, bwLow, ledCB, aliveCB, natCB, currentDNS, defCB, cloudCB, adguardCB, customCB, customDNSIP, currentMAC, defMacCB, defaultMAC, rndMacCB, subMac, customMacCB, customMac, netmask, classCCB, octet, classBCB, octet, classACB, octet, customMaskCB, customMask, otaUrlEsc);
+    sprintf(advanced_page, advanced_start, hostName, octet, lowSelected, mediumSelected, highSelected, bwHigh, bwLow, ledCB, ledGpio, aliveCB, natCB, currentDNS, defCB, cloudCB, adguardCB, customCB, customDNSIP, currentMAC, defMacCB, defaultMAC, rndMacCB, subMac, customMacCB, customMac, netmask, classCCB, octet, classBCB, octet, classACB, octet, customMaskCB, customMask, otaUrlEsc);
     free(otaUrlEsc);
 
     closeHeader(req);
