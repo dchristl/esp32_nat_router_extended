@@ -4,6 +4,7 @@
 
 #include "nvs.h"
 #include "cmd_nvs.h"
+#include "helper.h"
 #include "router_globals.h"
 
 static const char *TAG = "ResultHandler";
@@ -53,29 +54,57 @@ esp_err_t result_download_get_handler(httpd_req_t *req)
     }
     else
     {
-        char *end_str;
-        char *row = strtok_r(result_param, "\x05", &end_str);
+        char *row = result_param;
         while (row != NULL)
         {
-            char *template = malloc(strlen(ROW_TEMPLATE) + 100);
-            char *ssid = strtok(row, "\x03");
-            char *rssi = strtok(NULL, "\x03");
-
-            if (ssid == NULL || rssi == NULL)
+            char *next_row = strchr(row, '\x05');
+            if (next_row != NULL)
             {
-                ESP_LOGW(TAG, "Ignoring malformed scan result entry");
-                free(template);
-                row = strtok_r(NULL, "\x05", &end_str);
-                continue;
+                *next_row = '\0';
+                next_row++;
             }
 
-            char *css = findTextColorForSSID(atoi(rssi));
-            sprintf(template, ROW_TEMPLATE, css, ssid, css, rssi, ssid);
-            strcat(result, template);
+            char *separator = strchr(row, '\x03');
+            if (separator == NULL)
+            {
+                ESP_LOGW(TAG, "Ignoring malformed scan result entry");
+            }
+            else
+            {
+                *separator = '\0';
+                char *rssi = separator + 1;
+                char *end_rssi;
+                long rssi_value = strtol(rssi, &end_rssi, 10);
 
-            row = strtok_r(NULL, "\x05", &end_str);
+                if (*rssi == '\0' || *end_rssi != '\0' || rssi_value < INT8_MIN || rssi_value > INT8_MAX)
+                {
+                    ESP_LOGW(TAG, "Ignoring malformed scan result entry");
+                }
+                else
+                {
+                    char *escaped_ssid = html_escape(row);
+                    if (escaped_ssid == NULL)
+                    {
+                        ESP_LOGE(TAG, "Could not allocate escaped scan result entry");
+                        free(result_param);
+                        return ESP_ERR_NO_MEM;
+                    }
 
-            free(template);
+                    char *css = findTextColorForSSID((int8_t)rssi_value);
+                    size_t result_length = strlen(result);
+                    int written = snprintf(result + result_length, allocatedSize - result_length,
+                                           ROW_TEMPLATE, css, escaped_ssid, css, rssi, escaped_ssid);
+                    free(escaped_ssid);
+
+                    if (written < 0 || (size_t)written >= allocatedSize - result_length)
+                    {
+                        ESP_LOGW(TAG, "Scan result page buffer full");
+                        break;
+                    }
+                }
+            }
+
+            row = next_row;
         }
     }
     free(result_param);
