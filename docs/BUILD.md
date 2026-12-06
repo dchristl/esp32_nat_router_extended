@@ -23,6 +23,12 @@
 
 - you can now compile and/or upload your code
 
+If PlatformIO cannot start an upload automatically, put the ESP32 board into
+download mode manually: hold **BOOT** (or **FLASH**), press and release
+**RESET** (or **EN**), then release **BOOT**/**FLASH** before starting the
+upload. Some boards reset automatically; the button names and availability
+depend on the board.
+
     ![Compile](pio_compile.png)
 
 - Build a specific target from the project directory with PlatformIO:
