@@ -17,6 +17,7 @@
 #include "esp_sleep.h"
 #include "spi_flash_mmap.h"
 #include "driver/rtc_io.h"
+#include "driver/gpio.h"
 #include "driver/uart.h"
 #include "driver/uart_wakeup.h"
 #include "argtable3/argtable3.h"
