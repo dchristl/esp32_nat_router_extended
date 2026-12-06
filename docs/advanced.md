@@ -8,7 +8,7 @@ The settings under advanced configuration are well explained in the UI.
 
 ## Resetting the device/ Erasing the flash
 
-All settings can be wiped in the UI with the "Erase Flash"-Button. If any misconfiguration leads to an unusable device you can also connect the reset GPIO to ground on startup to reset the device completely. The default reset GPIO is 23 on the original ESP32 and 18 on the other targets. Check your board's pinout before connecting anything. Power off the device, bridge the reset GPIO and GND, and power it on. After 5s with the bridge connected, the device is reset and you can remove the bridge and restart the device. If your board has an indicator LED, it will flash rapidly during this process.
+All settings can be wiped in the UI with the "Erase Flash"-Button. If any misconfiguration leads to an unusable device you can also connect the reset GPIO to ground on startup to reset the device completely. The default reset GPIO is 23 on the original ESP32, 9 on the ESP32-C3, and 18 on the other targets. Check your board's pinout before connecting anything. Power off the device, bridge the reset GPIO and GND, and power it on. After 5s with the bridge connected, the device is reset and you can remove the bridge and restart the device. If your board has an indicator LED, it will flash rapidly during this process.
 
 ## Interpreting the on board LED
 

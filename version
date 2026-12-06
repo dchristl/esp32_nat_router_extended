@@ -1,7 +1,9 @@
-7.3.0-DEV
+8.0.0-DEV
 
 Improved Wi-Fi recovery reliability
 Added custom firmware upload through the web UI
 Added configurable OTA source URL
 Fixed malformed Wi-Fi scan result handling (#158)
+Use GPIO9 as the default reset pin on ESP32-C3 (#131)
+Thanks to @fl4p for the Wi-Fi recovery, firmware upload, and configurable OTA contributions
 Updated to newest esp-idf-version
