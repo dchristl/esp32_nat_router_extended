@@ -190,4 +190,4 @@ Before that by default the DNS-Server which is offerd to clients connecting to t
 | Component config > ESP HTTPS OTA > Allow HTTP for OTA | Activated   | For OTA-Updates with custom urls       |
 | Component config > HTTP-Server > Max HTTP Request Header Length   | 6144   | Max size for post requests (i.e. certificate)    |
 | Component config > Log output > Maximum log verbosity  | Verbose   | To change the log level dynamically    |
-| Component config > Compiler options > Optimization | Optimize for size (`-Os`) | ESP32-C3 and ESP32-C6; keeps the firmware within the 1.5 MB OTA app partition |
+| Component config > Compiler options > Optimization | Optimize for size (`-Os`) | All targets; reduces firmware size and keeps more headroom in the 1.5 MB OTA app partition |

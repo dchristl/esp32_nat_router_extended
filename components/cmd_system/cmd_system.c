@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <inttypes.h>
 #include "esp_log.h"
 #include "esp_console.h"
 #include "esp_system.h"
@@ -17,6 +18,7 @@
 #include "spi_flash_mmap.h"
 #include "driver/rtc_io.h"
 #include "driver/uart.h"
+#include "driver/uart_wakeup.h"
 #include "argtable3/argtable3.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -337,28 +339,34 @@ static int light_sleep(int argc, char **argv)
     if (CONFIG_ESP_CONSOLE_UART_NUM <= UART_NUM_1)
     {
         ESP_LOGI(TAG, "Enabling UART wakeup (press ENTER to exit light sleep)");
-        ESP_ERROR_CHECK(uart_set_wakeup_threshold(CONFIG_ESP_CONSOLE_UART_NUM, 3));
+        uart_wakeup_cfg_t wakeup_config = {
+            .wakeup_mode = UART_WK_MODE_ACTIVE_THRESH,
+            .rx_edge_threshold = 3,
+        };
+        ESP_ERROR_CHECK(uart_wakeup_setup(CONFIG_ESP_CONSOLE_UART_NUM, &wakeup_config));
         ESP_ERROR_CHECK(esp_sleep_enable_uart_wakeup(CONFIG_ESP_CONSOLE_UART_NUM));
     }
     fflush(stdout);
     uart_wait_tx_idle_polling(CONFIG_ESP_CONSOLE_UART_NUM);
     esp_light_sleep_start();
-    esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
+    uint32_t causes = esp_sleep_get_wakeup_causes();
     const char *cause_str;
-    switch (cause)
+    if (causes & BIT(ESP_SLEEP_WAKEUP_GPIO))
     {
-    case ESP_SLEEP_WAKEUP_GPIO:
         cause_str = "GPIO";
-        break;
-    case ESP_SLEEP_WAKEUP_UART:
+    }
+    else if (causes & BIT(ESP_SLEEP_WAKEUP_UART))
+    {
         cause_str = "UART";
-        break;
-    case ESP_SLEEP_WAKEUP_TIMER:
+    }
+    else if (causes & BIT(ESP_SLEEP_WAKEUP_TIMER))
+    {
         cause_str = "timer";
-        break;
-    default:
+    }
+    else
+    {
         cause_str = "unknown";
-        printf("%d\n", cause);
+        printf("%" PRIu32 "\n", causes);
     }
     ESP_LOGI(TAG, "Woke up from: %s", cause_str);
     return 0;

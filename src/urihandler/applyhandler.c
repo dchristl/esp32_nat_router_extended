@@ -141,25 +141,34 @@ bool str2mac(const char *mac)
 
 char *getRedirectUrl(httpd_req_t *req)
 {
+    char host[64] = {0};
+    char *defaultIP = NULL;
+    const char *redirectHost = host;
 
-    size_t buf_len = 16;
-    char *host = malloc(buf_len);
-    httpd_req_get_hdr_value_str(req, "Host", host, buf_len);
+    if (httpd_req_get_hdr_value_str(req, "Host", host, sizeof(host)) != ESP_OK)
+    {
+        ESP_LOGW(TAG, "Host header missing or too long; using the default AP address");
+        host[0] = '\0';
+    }
     ESP_LOGI(TAG, "Host of request is '%s'", host);
-    char *str = malloc(strlen("http://") + buf_len);
-    strcpy(str, "http://");
-    if (strcmp(host, DEFAULT_AP_IP_CLASS_A) == 0 || strcmp(host, DEFAULT_AP_IP_CLASS_B) == 0 || strcmp(host, DEFAULT_AP_IP_CLASS_C) == 0)
-    {
-        char *defaultIP = getDefaultIPByNetmask();
-        strcat(str, defaultIP);
-        free(defaultIP);
-    }
-    else
-    {
-        strcat(str, host);
-    }
-    free(host);
 
+    if (strcmp(host, DEFAULT_AP_IP_CLASS_A) == 0 || strcmp(host, DEFAULT_AP_IP_CLASS_B) == 0 || strcmp(host, DEFAULT_AP_IP_CLASS_C) == 0 || host[0] == '\0')
+    {
+        defaultIP = getDefaultIPByNetmask();
+        if (defaultIP == NULL)
+        {
+            return NULL;
+        }
+        redirectHost = defaultIP;
+    }
+
+    size_t urlLength = strlen("http://") + strlen(redirectHost) + 1;
+    char *str = malloc(urlLength);
+    if (str != NULL)
+    {
+        snprintf(str, urlLength, "http://%s", redirectHost);
+    }
+    free(defaultIP);
     return str;
 }
 
@@ -376,13 +385,26 @@ esp_err_t apply_get_handler(httpd_req_t *req)
     closeHeader(req);
 
     char *redirectUrl = getRedirectUrl(req);
-    char *apply_page = malloc(apply_end - apply_start + strlen(redirectUrl) - 2);
+    if (redirectUrl == NULL)
+    {
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Unable to determine redirect address");
+    }
+
+    size_t pageLength = (size_t)(apply_end - apply_start) + strlen(redirectUrl) - 2 + 1;
+    char *apply_page = malloc(pageLength);
+    if (apply_page == NULL)
+    {
+        free(redirectUrl);
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Out of memory");
+    }
 
     ESP_LOGI(TAG, "Redirecting after apply to '%s'", redirectUrl);
     sprintf(apply_page, apply_start, redirectUrl);
     free(redirectUrl);
 
-    return httpd_resp_send(req, apply_page, HTTPD_RESP_USE_STRLEN);
+    esp_err_t result = httpd_resp_send(req, apply_page, HTTPD_RESP_USE_STRLEN);
+    free(apply_page);
+    return result;
 }
 esp_err_t apply_post_handler(httpd_req_t *req)
 {
@@ -392,13 +414,24 @@ esp_err_t apply_post_handler(httpd_req_t *req)
     }
     httpd_req_to_sockfd(req);
 
-    int remaining = req->content_len;
+    const size_t maxContentLength = 4096;
+    if ((size_t)req->content_len > maxContentLength)
+    {
+        ESP_LOGE(TAG, "Request body is too large: %zu bytes", req->content_len);
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Request body too large");
+    }
+
+    size_t remaining = req->content_len;
     int ret = 0;
-    int bufferLength = req->content_len;
-    ESP_LOGI(TAG, "Content length  => %d", req->content_len);
-    char buf[100]; // 1000 byte chunk
-    char content[bufferLength];
-    strcpy(content, ""); // Fill initial
+    ESP_LOGI(TAG, "Content length  => %zu", req->content_len);
+    char buf[100];
+    size_t contentOffset = 0;
+    char *content = malloc((size_t)req->content_len + 1);
+    if (content == NULL)
+    {
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Out of memory");
+    }
+    content[0] = '\0';
 
     while (remaining > 0)
     {
@@ -410,12 +443,14 @@ esp_err_t apply_post_handler(httpd_req_t *req)
                 continue;
             }
             ESP_LOGE(TAG, "Timeout occured %d", ret);
+            free(content);
             return ESP_FAIL;
         }
-        buf[ret] = '\0'; // add NUL terminator
-        strcat(content, buf);
+        memcpy(content + contentOffset, buf, (size_t)ret);
+        contentOffset += (size_t)ret;
+        content[contentOffset] = '\0';
         remaining -= ret;
-        ESP_LOGI(TAG, "%d bytes total received -> %d left", strlen(content), remaining);
+        ESP_LOGI(TAG, "%zu bytes total received -> %zu left", contentOffset, remaining);
     }
     char funcParam[9];
 
@@ -437,6 +472,7 @@ esp_err_t apply_post_handler(httpd_req_t *req)
     {
         applyAdvancedConfig(content);
     }
+    free(content);
     restartByTimerinS(1);
 
     return apply_get_handler(req);
