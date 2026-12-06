@@ -138,33 +138,42 @@ const char *get_default_url()
     return DEFAULT_URL;
 }
 
-void getOtaUrl(char *url, char *label)
+void getOtaUrl(char *url, size_t url_size, char *label)
 {
     char *customUrl = NULL;
     // Assuming the function get_config_param_str is defined elsewhere
     get_config_param_str("ota_url", &customUrl);
     if (customUrl != NULL && strlen(customUrl) > 0)
     {
+        int written = snprintf(url, url_size, "%s", customUrl);
+        if (written < 0 || (size_t)written >= url_size)
+        {
+            ESP_LOGE(TAG, "Configured OTA URL is too long (%d bytes)", written);
+            customUrl = NULL;
+        }
+    }
+    if (customUrl != NULL && strlen(customUrl) > 0)
+    {
         ESP_LOGI(TAG, "Custom Url found '%s'\n", customUrl);
         strcpy(label, "Custom build");
-        strcpy(url, customUrl);
+        return;
+    }
+
+    const char *usedUrl = get_default_url();
+    if (strcmp(usedUrl, DEFAULT_URL_CANARY) == 0)
+    {
+        strcpy(label, "Canary build");
     }
     else
     {
-        const char *usedUrl = get_default_url();
-        if (strcmp(usedUrl, DEFAULT_URL_CANARY) == 0)
-        {
-            strcpy(label, "Canary build");
-        }
-        else
-        {
-            strcpy(label, "Default build");
-        }
+        strcpy(label, "Default build");
+    }
 
-        strcpy(url, usedUrl);
-        strcat(url, chip_type);
-        strcat(url, "/");
-        strcat(url, "firmware.bin");
+    int written = snprintf(url, url_size, "%s%s/firmware.bin", usedUrl, chip_type);
+    if (written < 0 || (size_t)written >= url_size)
+    {
+        ESP_LOGE(TAG, "Default OTA URL does not fit in the destination buffer");
+        url[0] = '\0';
     }
 }
 
@@ -176,7 +185,7 @@ void ota_task(void *pvParameter)
     char url[200];
     char label[20];
 
-    getOtaUrl(url, label);
+    getOtaUrl(url, sizeof(url), label);
 
     esp_http_client_config_t config = {
         .url = url,
@@ -294,7 +303,7 @@ esp_err_t otalog_get_handler(httpd_req_t *req)
     char url[200];
     char label[20];
 
-    getOtaUrl(url, label);
+    getOtaUrl(url, sizeof(url), label);
 
     char *otalog_page = malloc(otalog_html_size + strlen(otalog) + strlen(otaLogRedirect) + strlen(resultLog) + strlen(progressLabel) + 50 + strlen(label));
     sprintf(otalog_page, otalog_start, otaLogRedirect, progressInt, progressLabel, label, otalog, resultLog);
@@ -346,10 +355,18 @@ esp_err_t ota_download_get_handler(httpd_req_t *req)
     ESP_LOGD(TAG, "Chip Type: %s\n", chip_type);
     char customUrl[200];
     char label[20];
-    getOtaUrl(customUrl, label);
+    getOtaUrl(customUrl, sizeof(customUrl), label);
+    // HTML-escape ota_url (customUrl) before rendering it into the
+    // href="%s" attribute on the OTA page — it's user-controlled (editable
+    // on the Advanced page, persisted in NVS), so an unescaped value is
+    // stored XSS. label is a fixed string (Custom/Default/Canary build).
+    char *customUrlEsc = html_escape(customUrl);
+    if (customUrlEsc == NULL)
+        customUrlEsc = strdup("");
     const char *project_version = get_project_version();
-    char *ota_page = malloc(ota_html_size + strlen(project_version) + strlen(customUrl) + strlen(latest_version) + strlen(chip_type) + strlen(label) + strlen(changelog));
-    sprintf(ota_page, ota_start, project_version, latest_version, changelog, customUrl, label, chip_type);
+    char *ota_page = malloc(ota_html_size + strlen(project_version) + strlen(customUrlEsc) + strlen(latest_version) + strlen(chip_type) + strlen(label) + strlen(changelog));
+    sprintf(ota_page, ota_start, project_version, latest_version, changelog, customUrlEsc, label, chip_type);
+    free(customUrlEsc);
 
     closeHeader(req);
 
